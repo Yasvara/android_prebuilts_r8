@@ -1,0 +1,6 @@
+{
+  "imports": [
+    { "path": "art" },
+    { "path": "libcore" }
+  ]
+}
