@@ -88,4 +88,30 @@ else
     jarpath="$libdir/$jarfile"
 fi
 
+if [ "${YVD_D8_ACCEL:-0}" = "1" ] && [ -n "${YVD_JVM_CLIENT:-}" ] && [ -x "${YVD_JVM_CLIENT}" ]; then
+    _yvd_sock="${YVD_JVM_SOCK:-/tmp/yvd-jvm.sock}"
+    if [ -S "$_yvd_sock" ]; then
+        _yvd_d8_ok=1
+        for _yvd_opt in "${javaOpts[@]}"; do
+            case "$_yvd_opt" in
+                -Dcom.android.tools.r8.emitRecordAnnotationsInDex|-Dcom.android.tools.r8.emitRecordAnnotationsInDex=true|-Dcom.android.tools.r8.emitRecordAnnotationsInDex=1)
+                    ;;
+                -Dcom.android.tools.r8.emitPermittedSubclassesAnnotationsInDex|-Dcom.android.tools.r8.emitPermittedSubclassesAnnotationsInDex=true|-Dcom.android.tools.r8.emitPermittedSubclassesAnnotationsInDex=1)
+                    ;;
+                -D*)
+                    _yvd_d8_ok=0
+                    break
+                    ;;
+            esac
+        done
+        if [ "$_yvd_d8_ok" = "1" ]; then
+            "$YVD_JVM_CLIENT" --socket "$_yvd_sock" --mode d8 -- "$@"
+            _yvd_rc=$?
+            if [ "$_yvd_rc" -ne 99 ]; then
+                exit "$_yvd_rc"
+            fi
+        fi
+    fi
+fi
+
 exec java "${javaOpts[@]}" -cp "$jarpath" "$mainClass" "$@"
